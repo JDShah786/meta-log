@@ -1,0 +1,36 @@
+# Mirrors main to Azure Static Web Apps (Free plan), for learning. GitHub Pages stays the live app.
+# The free Azure account switches off around 2027-01-03 and is never upgraded: turn this workflow
+# off then (gh workflow disable azure.yml).
+name: Azure mirror
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-mirror
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run
+      - run: npm run build
+      # Uploads the finished dist/ folder; Azure doesn't build anything itself.
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: dist
+          skip_app_build: true
